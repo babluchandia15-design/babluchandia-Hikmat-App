@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hikmat Ki Batain</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:sans-serif;background:#f4f6f3;margin:0;color:#222}
+header{background:#176b3a;color:#fff;padding:16px;text-align:center}
+main{max-width:650px;margin:auto;padding:14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #0002}
+input,textarea{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:10px;font-size:16px}
+button{background:#176b3a;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-size:16px;margin:4px 2px}
+.light{background:#e8f3ec;color:#176b3a}
+.small{color:#666;font-size:14px}
+</style></head><body>
+<header><h2>Hikmat Ki Batain</h2><div>Bablu Chandia</div></header>
+<main>
+<div class="card" id="authBox">
+<h3>Account banayein ya login karein</h3>
+<input id="name" placeholder="Aap ka naam">
+<input id="email" placeholder="Email">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="signup()">Account banayein</button>
+<button class="light" onclick="login()">Login</button>
+<p class="small" id="msg"></p></div>
+
+<div class="card" id="postBox" style="display:none">
+<h3>Nayi post likhein</h3>
+<input id="title" placeholder="Post ka title">
+<textarea id="body" rows="4" placeholder="Hikmat ki baat likhein"></textarea>
+<button onclick="addPost()">Post karein</button>
+<button class="light" onclick="logout()">Logout</button></div>
+
+<div id="posts">Posts load ho rahi hain...</div>
+</main>
+<script>
+const db=supabase.createClient(
+"https://yrimucuedyveuhhwxtty.supabase.co",
+"sb_publishable_IyCeUEga3LulGrDzN4NFKg_-_yQHImJ");
+let user=null;
+async function signup(){
+let {data,error}=await db.auth.signUp({email:email.value,password:pass.value});
+msg.textContent=error?error.message:"Account ban gaya, ab Login dabayein";}
+async function login(){
+let {data,error}=await db.auth.signInWithPassword({email:email.value,password:pass.value});
+if(error){msg.textContent=error.message;return}
+user=data.user;authBox.style.display="none";postBox.style.display="block";
+await db.from("profiles").upsert({id:user.id,name:name.value||email.value,email:email.value});
+loadPosts();}
+async function logout(){await db.auth.signOut();location.reload()}
+async function addPost(){
+let {error}=await db.from("posts").insert({title:title.value,body:body.value,author_name:name.value||"Bablu Chandia"});
+if(error)alert(error.message);else{title.value="";body.value="";loadPosts()}}
+async function likePost(id){
+await db.from("likes").insert({post_id:id,user_id:user?user.id:"guest-"+Date.now()});loadPosts()}
+async function commentPost(id){
+let text=prompt("Apna comment likhein");if(!text)return;
+await db.from("comments").insert({post_id:id,user_name:name.value||"Mehmaan",body:text});loadPosts()}
+async function loadPosts(){
+let {data:posts}=await db.from("posts").select("*").order("created_at",{ascending:false});
+let {data:likes}=await db.from("likes").select("*");
+let {data:comments}=await db.from("comments").select("*").order("created_at");
+if(!posts||!posts.length){document.getElementById("posts").innerHTML='<div class="card">Abhi koi post nahi hai. Login karke pehli post karein.</div>';return}
+document.getElementById("posts").innerHTML=posts.map(p=>`
+<div class="card"><h3>${p.title||""}</h3><p>${p.body||""}</p>
+<p class="small">${p.author_name||""} | ${new Date(p.created_at).toLocaleString()}</p>
+<button class="light" onclick="likePost('${p.id}')">❤️ ${(likes||[]).filter(x=>x.post_id==p.id).length}</button>
+<button class="light" onclick="commentPost('${p.id}')">💬 Comment</button>
+${(comments||[]).filter(c=>c.post_id==p.id).map(c=>`<p><b>${c.user_name}:</b> ${c.body}</p>`).join("")}
+</div>`).join("");}
+loadPosts();
+</script></body></html>
