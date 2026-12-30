@@ -30,7 +30,7 @@ small{color:#6b7d73}
 <div id="posts"></div>
 </main>
 <script>
-const db=supabase.createClient("https://yrimucuedyveuhxmxtty.supabase.co","sb_publishable_IyCeUEga3LulGrDzN4NFKg_-_yQHImJ");
+const db=supabase.createClient("https://yrimucuedyveuhhwxtty.supabase.co","sb_publishable_IyCeUEga3Lu1GrDzN4NFKg-_yQHImJ");
 let user=null;
 const el=id=>document.getElementById(id);
 async function check(){const {data}=await db.auth.getUser();user=data.user;el('auth').style.display=user?'none':'block';el('composer').style.display=user?'block':'none';loadPosts()}
